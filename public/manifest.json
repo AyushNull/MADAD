@@ -1,0 +1,56 @@
+{
+  "name": "MADAD — LPU Emergency Assistance",
+  "short_name": "MADAD",
+  "description": "Life-saving 1-tap emergency assistance app for LPU hostellers. One tap. Right person. No delay.",
+  "start_url": "/",
+  "id": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0d13",
+  "theme_color": "#ff3b3b",
+  "categories": ["utilities", "emergency", "medical", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Hostel Warden",
+      "short_name": "Warden",
+      "description": "Call Hostel Warden Immediately",
+      "url": "/?open=warden",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Health Center Ambulance",
+      "short_name": "Hospital",
+      "description": "Call LPU Health Center or Ambulance",
+      "url": "/?open=health",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Campus Security",
+      "short_name": "Security",
+      "description": "Emergency Campus Guard & Control Room",
+      "url": "/?open=campusSecurity",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
+

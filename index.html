@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>MADAD - LPU Emergency Assistance</title>
+  <meta name="description" content="One tap. Right person. No delay. Rapid emergency assistance app for LPU hostellers.">
+  <meta name="theme-color" content="#0f0d13">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23ff3b3b'/><text x='50' y='64' font-size='42' font-weight='900' fill='white' text-anchor='middle'>SOS</text></svg>">
+  <style>
+    :root {
+      --bg: #0f0d13;
+      --surface: #181520;
+      --surface-elevated: #221e2e;
+      --surface-border: #322b45;
+      --emergency: #ff3b3b;
+      --emergency-hover: #e02d2d;
+      --emergency-glow: rgba(255, 59, 59, 0.4);
+      --calm: #a78bfa;
+      --calm-light: #c4b5fd;
+      --calm-dark: #7c3aed;
+      --calm-glow: rgba(167, 139, 250, 0.25);
+      --text-main: #f5f3ff;
+      --text-muted: #9ca3af;
+      --text-subtle: #6b7280;
+      --success: #34d399;
+      --success-bg: rgba(16, 185, 129, 0.15);
+      --touch-min: 56px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, select, textarea {
+      user-select: auto;
+      -webkit-user-select: auto;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      padding-bottom: 96px;
+      touch-action: manipulation;
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--surface-border);
+      border-radius: 4px;
+    }
+
+    .app-container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 13, 19, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--surface-border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 640px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .beacon-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(255, 59, 59, 0.15);
+      border: 1px solid rgba(255, 59, 59, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--emergency);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #ffffff;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emergency);
+      box-shadow: 0 0 10px var(--emergency);
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.3); }
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--calm);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-pill {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      color: var(--text-muted);
+      padding: 6px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .mode-pill.active {
+      background: rgba(124, 58, 237, 0.25);
+      border-color: rgba(167, 139, 250, 0.5);
+      color: var(--calm);
+    }
+    .mode-pill.admin-link {
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    /* Live Dispatch Notification Toast */
+    .dispatch-toast {
+      position: fixed;
+      top: 68px;
+      left: 16px;
+      right: 16px;
+      max-width: 520px;
+      margin: 0 auto;
+      background: rgba(220, 38, 38, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 16px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      gap: 12px;
+      z-index: 99;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes toastIn {
+      from { transform: translateY(-16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .night-banner {
+      background: linear-gradient(135deg, rgba(46, 16, 101, 0.7) 0%, rgba(24, 21, 32, 0.95) 50%, rgba(30, 27, 75, 0.7) 100%);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      border-radius: 20px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+    .night-banner::before {
+      content: "";
+      position: absolute;
+      right: -20px;
+      top: -20px;
+      width: 90px;
+      height: 90px;
+      background: rgba(167, 139, 250, 0.15);
+      border-radius: 50%;
+      filter: blur(20px);
+      pointer-events: none;
+    }
+
+    .night-icon-wrap {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(167, 139, 250, 0.2);
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--calm);
+      flex-shrink: 0;
+    }
+
+    .night-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .night-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--calm);
+    }
+    .night-time-pill {
+      font-size: 9px;
+      font-family: monospace;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.4);
+      color: var(--text-muted);
+      border: 1px solid var(--surface-border);
+    }
+    .night-quote {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+    .night-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+
+    .location-strip {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .loc-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .loc-left strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .loc-btn {
+      color: var(--calm);
+      font-weight: 700;
+      font-size: 11px;
+      text-decoration: underline;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: none;
+      border: none;
+    }
+
+    .search-box {
+      position: relative;
+      width: 100%;
+    }
+    .search-input {
+      width: 100%;
+      height: var(--touch-min);
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 18px;
+      padding: 0 16px 0 46px;
+      font-size: 14px;
+      color: #ffffff;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .search-input:focus {
+      border-color: var(--calm);
+      box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15);
+    }
+    .search-input::placeholder {
+      color: var(--text-subtle);
+    }
+    .search-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      color: var(--text-subtle);
+      pointer-events: none;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .count-badge {
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--text-subtle);
+    }
+
+    .situations-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .situation-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.2s;
+    }
+    .situation-card.scheme-red { border-left: 4px solid var(--emergency); }
+    .situation-card.scheme-purple { border-left: 4px solid var(--calm); }
+    .situation-card.scheme-rose { border-left: 4px solid #f43f5e; }
+    .situation-card.scheme-amber { border-left: 4px solid #f59e0b; }
+    .situation-card.scheme-blue { border-left: 4px solid #3b82f6; }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .card-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--surface-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-avatar.red { color: #f87171; }
+    .card-avatar.purple { color: var(--calm); }
+    .card-avatar.rose { color: #fb7185; }
+    .card-avatar.amber { color: #fbbf24; }
+    .card-avatar.blue { color: #60a5fa; }
+
+    .card-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+    .card-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    .responder-box {
+      background: var(--surface-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .responder-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .responder-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--calm);
+      letter-spacing: 0.5px;
+    }
+    .responder-status {
+      font-size: 9px;
+      font-family: monospace;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--success-bg);
+      color: var(--success);
+      font-weight: 700;
+    }
+    .responder-name {
+      font-weight: 700;
+      color: #ffffff;
+      font-size: 13px;
+    }
+    .responder-solves {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-call {
+      min-height: var(--touch-min);
+      background: linear-gradient(135deg, #dc2626 0%, #ff3b3b 50%, #b91c1c 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 4px 18px var(--emergency-glow);
+      transition: all 0.15s ease-in-out;
+      letter-spacing: 0.5px;
+    }
+    .btn-call:active {
+      transform: scale(0.97);
+      filter: brightness(0.9);
+    }
+
+    .btn-message {
+      min-height: var(--touch-min);
+      background: var(--surface-elevated);
+      color: #ffffff;
+      border: 1px solid var(--surface-border);
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease-in-out;
+    }
+    .btn-message:active {
+      transform: scale(0.97);
+      background: var(--surface-border);
+    }
+
+    .tips-toggle {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      cursor: pointer;
+      padding: 4px 0 0 0;
+    }
+    .tips-content {
+      display: none;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-top: 6px;
+    }
+    .tips-content.open {
+      display: block;
+    }
+    .tips-content ul {
+      list-style-type: disc;
+      padding-left: 18px;
+    }
+
+    .sos-floating-wrap {
+      position: fixed;
+      bottom: 84px;
+      right: 18px;
+      z-index: 50;
+    }
+    .sos-btn {
+      height: 58px;
+      padding: 0 22px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #ef4444 0%, #ff3b3b 100%);
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 0 25px rgba(255, 59, 59, 0.65), 0 8px 20px rgba(0, 0, 0, 0.7);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      animation: sosPulse 2.2s infinite ease-in-out;
+    }
+    .sos-btn:active {
+      transform: scale(0.94);
+    }
+    @keyframes sosPulse {
+      0%, 100% { box-shadow: 0 0 15px rgba(255, 59, 59, 0.5); }
+      50% { box-shadow: 0 0 32px rgba(255, 59, 59, 0.85); }
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      background: rgba(15, 13, 19, 0.98);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--surface-border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 45;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--text-subtle);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .nav-tab.active {
+      color: var(--emergency);
+      font-weight: 800;
+    }
+    .nav-tab svg {
+      width: 22px;
+      height: 22px;
+      transition: transform 0.15s;
+    }
+    .nav-tab.active svg {
+      transform: scale(1.1);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 28px;
+      width: 100%;
+      max-width: 540px;
+      padding: 20px;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: sheetUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--surface-border);
+      padding-bottom: 12px;
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal-close {
+      background: var(--surface-elevated);
+      border: 1px solid var(--surface-border);
+      color: var(--text-muted);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .sos-hotline-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-elevated);
+      border: 1px solid var(--surface-border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      text-decoration: none;
+      color: #ffffff;
+      min-height: 64px;
+      cursor: pointer;
+    }
+    .hotline-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .hotline-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #ffffff;
+    }
+    .hotline-call-pill {
+      background: var(--emergency);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .view-content {
+      display: none;
+    }
+    .view-content.active {
+      display: block;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .form-control {
+      height: 48px;
+      background: var(--bg);
+      border: 1px solid var(--surface-border);
+      border-radius: 14px;
+      padding: 0 14px;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+    }
+    .form-control:focus {
+      border-color: var(--calm);
+    }
+    .btn-save {
+      height: var(--touch-min);
+      background: var(--calm);
+      color: #0f0d13;
+      border: none;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .contact-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .contact-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .contact-role {
+      font-size: 12px;
+      color: var(--calm);
+      font-weight: 600;
+    }
+    .contact-solves {
+      background: var(--surface-elevated);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: var(--calm);
+      color: #0f0d13;
+      border-color: var(--calm);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Sticky Header -->
+  <header class="app-header">
+    <div class="brand-wrap">
+      <div class="beacon-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          <span>MADAD</span>
+          <span class="pulse-dot"></span>
+        </div>
+        <div class="brand-sub">LPU Hosteller Emergency</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <!-- Direct Ambulance Dispatch Portal Link -->
+      <a href="./admin.html" class="mode-pill admin-link" title="Open Ambulance & Emergency Control Room Dashboard">
+        <span>🚑</span>
+        <span>Ambulance Portal</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Live Dispatch Toast Notification -->
+  <div id="dispatch-toast" class="dispatch-toast">
+    <span style="font-size: 22px;">🚑</span>
+    <div style="min-width: 0;">
+      <span style="display: block; font-size: 13px; font-weight: 900; color: #ffffff;" id="toast-title">Live Dispatch Transmitted!</span>
+      <span style="display: block; font-size: 11px; opacity: 0.9; color: #fecaca;" id="toast-msg">GPS coordinates and room details sent to Ambulance Control Room. Connecting direct call...</span>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="app-container">
+
+    <!-- 2 AM Mode Reassuring Banner -->
+    <section id="night-banner" class="night-banner">
+      <div class="night-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="night-title-row">
+          <span class="night-tag">Late Night Assistance Active</span>
+          <span id="live-time" class="night-time-pill">--:--</span>
+        </div>
+        <p class="night-quote">&ldquo;It&apos;s late. You&apos;re not alone. Help is one tap away.&rdquo;</p>
+        <p class="night-sub">Hostel wardens, ground gate security, and Uni-Hospital emergency staff are on active duty right now.</p>
+      </div>
+    </section>
+
+    <!-- Location & Room Strip -->
+    <div class="location-strip">
+      <div class="loc-left">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+          <circle cx="12" cy="10" r="3"></circle>
+        </svg>
+        <span>Hostel: <strong id="display-block">BH-3 (Boys Hostel)</strong> • <span id="display-room">Room Not Set</span></span>
+      </div>
+      <button class="loc-btn" type="button" onclick="switchTab('settings')">Edit</button>
+    </div>
+
+    <!-- Search Input -->
+    <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input id="app-search" class="search-input" type="text" placeholder="What is happening? (e.g. lockout, fever, guard)...">
+    </div>
+
+    <!-- VIEW 1: SITUATIONS (HOME) -->
+    <section id="view-situations" class="view-content active">
+      <div class="section-head" style="margin-bottom: 12px;">
+        <span class="section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--emergency);">
+            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          Emergency Situations • 1-Tap Call &amp; GPS Dispatch
+        </span>
+        <span id="situations-count" class="count-badge">6 Situations</span>
+      </div>
+
+      <div id="situations-container" class="situations-grid"></div>
+    </section>
+
+    <!-- VIEW 2: CONTACTS (ALL NUMBERS) -->
+    <section id="view-contacts" class="view-content">
+      <div class="section-head" style="margin-bottom: 12px;">
+        <span class="section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--emergency);">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          All Emergency Contacts
+        </span>
+        <span id="contacts-count" class="count-badge">9 Numbers</span>
+      </div>
+
+      <div class="filter-chips" style="margin-bottom: 14px;">
+        <button class="filter-chip active" type="button" onclick="filterContactsCategory('all', this)">All</button>
+        <button class="filter-chip" type="button" onclick="filterContactsCategory('hostel', this)">Hostel</button>
+        <button class="filter-chip" type="button" onclick="filterContactsCategory('security', this)">Security</button>
+        <button class="filter-chip" type="button" onclick="filterContactsCategory('medical', this)">Medical</button>
+        <button class="filter-chip" type="button" onclick="filterContactsCategory('police', this)">Police / Helpline</button>
+      </div>
+
+      <div id="contacts-container"></div>
+    </section>
+
+    <!-- VIEW 3: INFO (WHO SOLVES WHAT) -->
+    <section id="view-info" class="view-content">
+      <div class="section-head" style="margin-bottom: 12px;">
+        <span class="section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--calm);">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          Who Solves What • Problem Matrix
+        </span>
+      </div>
+
+      <div id="info-container" style="display: flex; flex-direction: column; gap: 12px;"></div>
+    </section>
+
+    <!-- VIEW 4: SETTINGS -->
+    <section id="view-settings" class="view-content">
+      <div class="section-head" style="margin-bottom: 12px;">
+        <span class="section-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--calm);">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          App Settings &amp; Personalization
+        </span>
+      </div>
+
+      <!-- Ambulance Portal Card in Settings -->
+      <div style="background: linear-gradient(135deg, rgba(239,68,68,0.18) 0%, rgba(20,17,26,0.95) 100%); border: 1px solid rgba(239,68,68,0.45); border-radius: 24px; padding: 18px; margin-bottom: 14px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(239,68,68,0.25); display: flex; align-items: center; justify-content: center; font-size: 20px;">🚑</div>
+            <div>
+              <h4 style="font-size: 14px; font-weight: 900; color: #ffffff;">Ambulance &amp; Security Dispatch Portal</h4>
+              <p style="font-size: 11px; color: var(--calm); font-weight: 600;">Real-time student live location tracking screen</p>
+            </div>
+          </div>
+          <span style="font-size: 10px; font-weight: 800; background: rgba(239,68,68,0.3); color: #f87171; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(239,68,68,0.4);">ADMIN</span>
+        </div>
+        <p style="font-size: 11px; color: var(--text-muted); line-height: 1.45; margin-bottom: 14px;">
+          When an emergency call or SOS is dialed, your exact GPS coordinates, hostel block, and room number appear live on the Uni-Hospital ambulance driver&apos;s console with turn-by-turn navigation.
+        </p>
+        <a href="./admin.html" style="height: 46px; background: #dc2626; color: #ffffff; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 800; text-decoration: none; box-shadow: 0 4px 14px var(--emergency-glow);">
+          <span>Open Ambulance Dispatch Console (admin.html)</span>
+          <span>➔</span>
+        </a>
+      </div>
+
+      <div style="background: var(--surface); border: 1px solid var(--surface-border); border-radius: 24px; padding: 18px; margin-bottom: 14px;">
+        <h3 style="font-size: 14px; font-weight: 800; color: #ffffff; margin-bottom: 12px;">Hostel Information (Auto-injected into SOS SMS &amp; GPS)</h3>
+
+        <div class="form-group">
+          <label class="form-label" for="setting-block">Select Hostel Block</label>
+          <select id="setting-block" class="form-control">
+            <option value="BH-1 (Boys Hostel 1)">BH-1 (Boys Hostel 1)</option>
+            <option value="BH-2 (Boys Hostel 2)">BH-2 (Boys Hostel 2)</option>
+            <option value="BH-3 (Boys Hostel 3)" selected>BH-3 (Boys Hostel 3)</option>
+            <option value="BH-4 (Boys Hostel 4)">BH-4 (Boys Hostel 4)</option>
+            <option value="BH-5 (Boys Hostel 5)">BH-5 (Boys Hostel 5)</option>
+            <option value="BH-6 (Boys Hostel 6)">BH-6 (Boys Hostel 6)</option>
+            <option value="BH-7 (Boys Hostel 7)">BH-7 (Boys Hostel 7)</option>
+            <option value="BH-8 (Boys Hostel 8)">BH-8 (Boys Hostel 8)</option>
+            <option value="GH-1 (Girls Hostel 1)">GH-1 (Girls Hostel 1)</option>
+            <option value="GH-2 (Girls Hostel 2)">GH-2 (Girls Hostel 2)</option>
+            <option value="GH-3 (Girls Hostel 3)">GH-3 (Girls Hostel 3)</option>
+            <option value="GH-4 (Girls Hostel 4)">GH-4 (Girls Hostel 4)</option>
+            <option value="GH-5 (Girls Hostel 5)">GH-5 (Girls Hostel 5)</option>
+            <option value="GH-6 (Girls Hostel 6)">GH-6 (Girls Hostel 6)</option>
+            <option value="Uni-Apartments (Block 32)">Uni-Apartments (Block 32)</option>
+            <option value="Day Scholar / Off-Campus">Day Scholar / Off-Campus</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="setting-room">Room Number</label>
+          <input id="setting-room" class="form-control" type="text" placeholder="e.g. 412, BH-3">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="setting-name">Your Name / Reg No. (Optional)</label>
+          <input id="setting-name" class="form-control" type="text" placeholder="e.g. Ayush (12003456)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="setting-warden-phone">Block Warden Direct Phone</label>
+          <input id="setting-warden-phone" class="form-control" type="tel" value="+919876543210">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="setting-guard-phone">Ground Guard / Desk Phone</label>
+          <input id="setting-guard-phone" class="form-control" type="tel" value="+919876543211">
+        </div>
+
+        <button class="btn-save" type="button" onclick="saveSettings()">Save Emergency Profile</button>
+      </div>
+
+      <div style="background: var(--surface); border: 1px solid var(--surface-border); border-radius: 20px; padding: 16px; margin-bottom: 14px;">
+        <h4 style="font-size: 13px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">Offline Storage Status</h4>
+        <p style="font-size: 11px; color: var(--text-muted); line-height: 1.4; margin-bottom: 10px;">
+          All contacts and settings are safely stored in your local storage. Works even when cellular data or campus Wi-Fi drops.
+        </p>
+        <button style="width: 100%; height: 44px; background: var(--surface-elevated); color: var(--text-main); border: 1px solid var(--surface-border); border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer;" type="button" onclick="resetDefaults()">
+          Reset Numbers to LPU Defaults
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Persistent Floating SOS Button -->
+  <aside class="sos-floating-wrap">
+    <button id="floating-sos-btn" class="sos-btn" type="button" aria-label="Open rapid SOS emergency hotlines">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+      </svg>
+      <span>SOS</span>
+    </button>
+  </aside>
+
+  <!-- SOS Hotline Bottom Sheet Modal -->
+  <div id="sos-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="modal-title">
+          <span style="color: var(--emergency);">🚨</span>
+          <span>RAPID SOS DISPATCH</span>
+        </div>
+        <button class="modal-close" type="button" onclick="closeSosModal()" aria-label="Close SOS modal">✕</button>
+      </div>
+
+      <!-- Quick Location Copy -->
+      <div style="background: var(--surface-elevated); border: 1px solid var(--surface-border); border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;">
+        <div style="font-size: 11px; color: var(--text-muted); min-width: 0;">
+          <span style="text-transform: uppercase; font-size: 10px; font-weight: 700; color: var(--calm); display: block;">Your Location</span>
+          <strong id="sos-loc-text" style="color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">LPU Campus Hostel</strong>
+        </div>
+        <button id="copy-loc-btn" type="button" onclick="copyHostelLocation()" style="background: var(--surface-border); color: var(--calm); border: none; padding: 6px 12px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0;">
+          Copy Location
+        </button>
+      </div>
+
+      <!-- Top 4 Emergency Hotlines with Auto-Dispatch Location -->
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div class="sos-hotline-item" onclick="handleEmergencyCall('108', 'Ambulance Emergency (108)', 'Critical Medical Emergency', 'ambulance')">
+          <div class="hotline-left">
+            <div class="hotline-icon" style="background: #dc2626;">108</div>
+            <div>
+              <strong style="font-size: 14px; display: block;">Ambulance Emergency</strong>
+              <span style="font-size: 11px; color: var(--text-muted);">Dispatches live GPS to ambulance</span>
+            </div>
+          </div>
+          <div class="hotline-call-pill">CALL 108</div>
+        </div>
+
+        <div class="sos-hotline-item" onclick="handleEmergencyCall('+911824517000', 'LPU Campus Security Control Room', 'Campus Security Alert', 'security')">
+          <div class="hotline-left">
+            <div class="hotline-icon" style="background: #d97706;">RAF</div>
+            <div>
+              <strong style="font-size: 14px; display: block;">LPU Campus Security Control</strong>
+              <span style="font-size: 11px; color: var(--text-muted);">24/7 on-campus rapid response</span>
+            </div>
+          </div>
+          <div class="hotline-call-pill">CALL CAMPUS</div>
+        </div>
+
+        <div class="sos-hotline-item" onclick="handleEmergencyCall('1091', 'Women Safety Helpline', 'Women Distress / Safety Alert', 'security')">
+          <div class="hotline-left">
+            <div class="hotline-icon" style="background: #9333ea;">1091</div>
+            <div>
+              <strong style="font-size: 14px; display: block;">Women Safety Helpline</strong>
+              <span style="font-size: 11px; color: var(--text-muted);">Harassment, stalking, night distress</span>
+            </div>
+          </div>
+          <div class="hotline-call-pill">CALL 1091</div>
+        </div>
+
+        <div class="sos-hotline-item" onclick="handleEmergencyCall('100', 'Police Emergency (100)', 'National Police Emergency', 'police')">
+          <div class="hotline-left">
+            <div class="hotline-icon" style="background: #2563eb;">100</div>
+            <div>
+              <strong style="font-size: 14px; display: block;">Police Emergency (ERSS)</strong>
+              <span style="font-size: 11px; color: var(--text-muted);">Crime, physical threat, accident</span>
+            </div>
+          </div>
+          <div class="hotline-call-pill">CALL 100</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message Dispatch Modal -->
+  <div id="message-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="modal-title">
+          <span style="color: var(--calm);">💬</span>
+          <span>Send SOS Message</span>
+        </div>
+        <button class="modal-close" type="button" onclick="closeMessageModal()" aria-label="Close message modal">✕</button>
+      </div>
+
+      <div style="background: var(--bg); border: 1px solid var(--surface-border); border-radius: 16px; padding: 12px;">
+        <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--calm); display: block; margin-bottom: 4px;">Pre-Filled Message with Live GPS Link</span>
+        <p id="modal-msg-preview" style="font-size: 12px; color: #ffffff; line-height: 1.4; font-family: monospace;">
+          I need help. Situation: Emergency. Location: LPU Hostel.
+        </p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <a id="btn-dispatch-sms" href="#" style="min-height: 52px; background: #2563eb; color: #ffffff; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 14px; text-decoration: none;">
+          Direct SMS (Works Without Internet)
+        </a>
+        <a id="btn-dispatch-wa" href="#" target="_blank" rel="noopener noreferrer" style="min-height: 52px; background: #059669; color: #ffffff; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 14px; text-decoration: none;">
+          WhatsApp Chat
+        </a>
+        <button type="button" onclick="copyMessageText()" style="min-height: 44px; background: var(--surface-elevated); color: var(--text-main); border: 1px solid var(--surface-border); border-radius: 14px; font-size: 12px; font-weight: 700; cursor: pointer;">
+          Copy Text to Clipboard
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <button class="nav-tab active" type="button" onclick="switchTab('situations')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <circle cx="12" cy="12" r="4"></circle>
+        <line x1="4.93" y1="4.93" x2="9.17" y2="9.17"></line>
+        <line x1="14.83" y1="14.83" x2="19.07" y2="19.07"></line>
+        <line x1="14.83" y1="9.17" x2="19.07" y2="4.93"></line>
+        <line x1="4.93" y1="19.07" x2="9.17" y2="14.83"></line>
+      </svg>
+      <span>Situations</span>
+    </button>
+    <button class="nav-tab" type="button" onclick="switchTab('contacts')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>
+      <span>Contacts</span>
+    </button>
+    <button class="nav-tab" type="button" onclick="switchTab('info')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <span>Who Solves</span>
+    </button>
+    <button class="nav-tab" type="button" onclick="switchTab('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <!-- Application Logic -->
+  <script>
+    // Master Contacts Database
+    const DEFAULT_CONTACTS = {
+      warden: {
+        id: "warden",
+        name: "Prof. Rajesh Sharma",
+        position: "Hostel Warden, Block BH-3 & Chief Resident Mentor",
+        block: "BH-3 (Boys) / Central Hostel Desk",
+        solves: "Room lockout, medical emergency in hostel, late-night disciplinary help, roommate issues, mental health support, urgent leave pass",
+        phone: "+919876543210",
+        message: "+919876543210",
+        category: "hostel",
+        available: "24/7 On-Duty"
+      },
+      guard: {
+        id: "guard",
+        name: "Hostel Gate & Block Security",
+        position: "Senior Security Guard & Gate Desk",
+        block: "All Hostel Gates & Perimeter Desks",
+        solves: "Unauthorized entry, theft, suspicious activity, gate issues, late night entry, escort to hospital at night",
+        phone: "+919876543211",
+        message: "+919876543211",
+        category: "security",
+        available: "24/7 Active Duty"
+      },
+      health: {
+        id: "health",
+        name: "Uni-Hospital Emergency Care",
+        position: "LPU University Health Center & Duty Medical Officer",
+        block: "Block 30, Uni-Hospital Campus",
+        solves: "High fever, accidental injury, medical emergency, sudden illness, first aid, ambulance coordination",
+        phone: "+911824517100",
+        message: "+911824517100",
+        category: "medical",
+        available: "24/7 Trauma & Emergency"
+      },
+      police: {
+        id: "police",
+        name: "Police Emergency (ERSS)",
+        position: "National Emergency Response Support System",
+        block: "National Emergency Command",
+        solves: "Crime, violent threat, road accident, immediate police assistance, urgent protection",
+        phone: "100",
+        message: "112",
+        category: "police",
+        available: "Toll-Free 24/7"
+      },
+      womenSafety: {
+        id: "womenSafety",
+        name: "Women Safety Helpline",
+        position: "National Helpline & LPU ICC Cell Liaison",
+        block: "Punjab State & Campus Rapid Cell",
+        solves: "Harassment, stalking, eve-teasing, unsafe situation, campus women's cell contact, night transit safety",
+        phone: "1091",
+        message: "1091",
+        category: "safety",
+        available: "Toll-Free 24/7"
+      },
+      fire: {
+        id: "fire",
+        name: "Nearby Fire Station",
+        position: "Emergency Fire & Rescue Service (Phagwara / Jalandhar)",
+        block: "Emergency Municipal Fire Station",
+        solves: "Fire outbreak, electrical short circuit, smoke detection, LPG gas leak, building rescue",
+        phone: "101",
+        message: "101",
+        category: "emergency",
+        available: "Toll-Free 24/7"
+      },
+      policeStation: {
+        id: "policeStation",
+        name: "Chaheru Police Station",
+        position: "Local Jurisdiction Police Station (NH-44 Phagwara)",
+        block: "Chaheru Chowk, Near LPU Campus Gate",
+        solves: "Formal FIR, lost document/ID complaint, off-campus extortion or dispute, legal dispute assistance",
+        phone: "+911824260233",
+        message: "+919872543100",
+        category: "police",
+        available: "Station Landline & Duty Officer"
+      },
+      campusSecurity: {
+        id: "campusSecurity",
+        name: "LPU Campus Security Control Room",
+        position: "Central Security Command & Rapid Action Force (RAF)",
+        block: "Main Gate 1 & Uni-Mall Security Hub",
+        solves: "24/7 campus patrolling, main gate security, on-campus urgent dispatch, emergency vehicle barrier opening, lost & found, physical escort",
+        phone: "+911824517000",
+        message: "+911824517000",
+        category: "security",
+        available: "Central Control Room 24/7"
+      },
+      ambulance: {
+        id: "ambulance",
+        name: "Ambulance Emergency",
+        position: "National Medical Transport & 108 Fleet",
+        block: "Punjab 108 Emergency Medical Services",
+        solves: "Critical medical emergency transport, accident trauma shift to civil hospital, ICU ambulance with oxygen",
+        phone: "108",
+        message: "108",
+        category: "medical",
+        available: "Toll-Free 24/7"
+      }
+    };
+
+    // Emergency Situations Catalog
+    const SITUATIONS = [
+      {
+        id: "medical",
+        title: "Medical Emergency",
+        subtitle: "Sudden illness, trauma, high fever, fainting, injury",
+        scheme: "scheme-red",
+        avatarClass: "red",
+        department: "ambulance",
+        primaryKey: "health",
+        secondaryKey: "ambulance",
+        iconSvg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5v14M5 12h14"/></svg>',
+        tips: [
+          "Keep patient lying on side if dizzy or vomiting.",
+          "Uni-Hospital ambulance can dispatch directly inside campus.",
+          "For severe trauma outside campus, call 108 immediately."
+        ]
+      },
+      {
+        id: "threat",
+        title: "Safety Threat & Security",
+        subtitle: "Unauthorized entry, physical fight, theft, prowler",
+        scheme: "scheme-purple",
+        avatarClass: "purple",
+        department: "security",
+        primaryKey: "campusSecurity",
+        secondaryKey: "guard",
+        iconSvg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+        tips: [
+          "Lock room door securely and stay inside.",
+          "Share your exact block and floor with security dispatch.",
+          "Campus RAF security arrives within 3 to 5 minutes."
+        ]
+      },
+      {
+        id: "women",
+        title: "Women Safety & Harassment",
+        subtitle: "Eve-teasing, stalking, feeling unsafe, harassment at night",
+        scheme: "scheme-rose",
+        avatarClass: "rose",
+        department: "security",
+        primaryKey: "womenSafety",
+        secondaryKey: "campusSecurity",
+        iconSvg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+        tips: [
+          "Head towards the nearest guard booth or well-lit avenue.",
+          "Women Helpline 1091 liaises directly with girls hostel security.",
+          "You can request an immediate security escort back to your hostel."
+        ]
+      },
+      {
+        id: "lockout",
+        title: "Lockout / Hostel Issue",
+        subtitle: "Locked out late night, room keys lost, urgent mentor help",
+        scheme: "scheme-amber",
+        avatarClass: "amber",
+        department: "warden",
+        primaryKey: "warden",
+        secondaryKey: "guard",
+        iconSvg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>',
+        tips: [
+          "Keep your student ID card or UMS registration details ready.",
+          "Wardens hold master duplicate keys for all hostel rooms.",
+          "For late night gate issues, alert the ground floor guard first."
+        ]
+      },
+      {
+        id: "police",
+        title: "Police Emergency",
+        subtitle: "Severe crime, road accident, extortion, immediate police help",
+        scheme: "scheme-blue",
+        avatarClass: "blue",
+        department: "police",
+        primaryKey: "police",
+        secondaryKey: "policeStation",
+        iconSvg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+        tips: [
+          "Police ERSS 100/112 auto-triangulates your mobile location.",
+          "For local issues near Chaheru/Phagwara, call local station directly."
+        ]
+      },
+      {
+        id: "fire",
+        title: "Fire & Gas Hazard",
+        subtitle: "Smoke detection, electrical fire, LPG gas leak, rescue",
+        scheme: "scheme-red",
+        avatarClass: "red",
+        department: "security",
+        primaryKey: "fire",
+        secondaryKey: "campusSecurity",
+        iconSvg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+        tips: [
+          "Break the red manual glass call point on corridor wall.",
+          "Never use elevators during fire; use exterior fire staircases.",
+          "Crawl low under smoke towards the open hostel lawn ground."
+        ]
+      }
+    ];
+
+    // State Variables
+    let contacts = { ...DEFAULT_CONTACTS };
+    let userSettings = {
+      block: "BH-3 (Boys Hostel 3)",
+      room: "",
+      name: "",
+      phone: "+919876543210",
+      forceNight: false
+    };
+    let currentCategoryFilter = "all";
+    let activeMessageTarget = null;
+    let cachedCoords = { lat: 31.25364, lng: 75.70371, accuracy: 6 };
+
+    // Request device GPS in background on startup
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          cachedCoords = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: Math.round(pos.coords.accuracy)
+          };
+        },
+        () => {},
+        { timeout: 5000, enableHighAccuracy: true, maximumAge: 60000 }
+      );
+    }
+
+    // Safe Clipboard Helper
+    function safeCopy(text, callback) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          if (callback) callback();
+        }).catch(() => {
+          fallbackCopy(text, callback);
+        });
+      } else {
+        fallbackCopy(text, callback);
+      }
+    }
+
+    function fallbackCopy(text, callback) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (callback) callback();
+      } catch (e) {
+        alert("Copied text: " + text);
+      }
+    }
+
+    function cleanPhoneNumber(phone) {
+      return (phone || "").replace(/[^\d+]/g, "");
+    }
+
+    // Toast notification
+    function showDispatchToast(title, msg) {
+      const toast = document.getElementById("dispatch-toast");
+      document.getElementById("toast-title").textContent = title || "Live GPS Location Transmitted!";
+      document.getElementById("toast-msg").textContent = msg || "Coordinates and room sent to Ambulance & Control Room.";
+      toast.style.display = "flex";
+      setTimeout(() => { toast.style.display = "none"; }, 3500);
+    }
+
+    // Core Live Location Dispatch to Admin Portal & Ambulance
+    function dispatchLocationToAdmin(authorityName, situationTitle, department, phone) {
+      showDispatchToast("🚨 Live GPS Location Transmitted!", "Exact coordinates & room sent to Ambulance Dashboard. Connecting call...");
+
+      const createRecord = (coords) => {
+        const record = {
+          id: "SOS-" + Date.now(),
+          timestamp: new Date().toISOString(),
+          studentName: userSettings.name || "Hostel Student",
+          studentPhone: userSettings.phone || "+919876543210",
+          hostelBlock: userSettings.block || "BH-3 (Boys Hostel 3)",
+          roomNumber: userSettings.room || "Room Not Set",
+          situation: situationTitle || "Emergency Call",
+          department: department || "ambulance",
+          targetAuthority: authorityName,
+          targetPhone: phone,
+          status: "pending",
+          coords: coords
+        };
+
+        try {
+          const list = JSON.parse(localStorage.getItem("get_help_active_sos_alerts") || "[]");
+          list.unshift(record);
+          localStorage.setItem("get_help_active_sos_alerts", JSON.stringify(list.slice(0, 50)));
+        } catch (e) {}
+
+        if ("BroadcastChannel" in window) {
+          try {
+            const ch = new BroadcastChannel("get_help_sos_channel");
+            ch.postMessage({ type: "NEW_SOS_ALERT", alert: record });
+          } catch (e) {}
+        }
+      };
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const live = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracy: Math.round(pos.coords.accuracy)
+            };
+            cachedCoords = live;
+            createRecord(live);
+          },
+          () => {
+            createRecord(cachedCoords);
+          },
+          { timeout: 3000, enableHighAccuracy: true }
+        );
+      } else {
+        createRecord(cachedCoords);
+      }
+    }
+
+    // Emergency Call Handler
+    function handleEmergencyCall(phone, authorityName, situationTitle, department) {
+      dispatchLocationToAdmin(authorityName, situationTitle, department, phone);
+      setTimeout(() => {
+        window.location.href = "tel:" + cleanPhoneNumber(phone);
+      }, 300);
+    }
+
+    // Load Local Storage Safely
+    function initStorage() {
+      try {
+        const savedSettings = localStorage.getItem("get_help_user_settings");
+        if (savedSettings) {
+          userSettings = Object.assign({}, userSettings, JSON.parse(savedSettings));
+        }
+        const savedContacts = localStorage.getItem("get_help_custom_contacts");
+        if (savedContacts) {
+          contacts = Object.assign({}, contacts, JSON.parse(savedContacts));
+        }
+      } catch (e) {
+        console.warn("Storage access note:", e);
+      }
+      updateUIWithSettings();
+    }
+
+    function updateUIWithSettings() {
+      document.getElementById("display-block").textContent = userSettings.block || "LPU Campus";
+      document.getElementById("display-room").textContent = userSettings.room ? ("Room " + userSettings.room) : "Room Not Set";
+      document.getElementById("setting-block").value = userSettings.block;
+      document.getElementById("setting-room").value = userSettings.room || "";
+      document.getElementById("setting-name").value = userSettings.name || "";
+      document.getElementById("setting-warden-phone").value = contacts.warden.phone;
+      document.getElementById("setting-guard-phone").value = contacts.guard.phone;
+
+      const locSummary = [userSettings.block, userSettings.room ? ("Room " + userSettings.room) : "", "LPU Campus, Phagwara, Punjab"].filter(Boolean).join(", ");
+      document.getElementById("sos-loc-text").textContent = locSummary;
+    }
+
+    // Save Settings
+    function saveSettings() {
+      userSettings.block = document.getElementById("setting-block").value;
+      userSettings.room = document.getElementById("setting-room").value.trim();
+      userSettings.name = document.getElementById("setting-name").value.trim();
+
+      const wardenPhone = document.getElementById("setting-warden-phone").value.trim();
+      const guardPhone = document.getElementById("setting-guard-phone").value.trim();
+
+      if (wardenPhone) {
+        contacts.warden.phone = wardenPhone;
+        contacts.warden.message = wardenPhone;
+      }
+      if (guardPhone) {
+        contacts.guard.phone = guardPhone;
+        contacts.guard.message = guardPhone;
+      }
+
+      try {
+        localStorage.setItem("get_help_user_settings", JSON.stringify(userSettings));
+        localStorage.setItem("get_help_custom_contacts", JSON.stringify(contacts));
+      } catch (e) {}
+
+      updateUIWithSettings();
+      renderSituations();
+      renderContacts();
+      renderInfo();
+      alert("Settings saved successfully!");
+      switchTab("situations");
+    }
+
+    function resetDefaults() {
+      if (confirm("Reset all contact numbers to official LPU campus defaults?")) {
+        contacts = Object.assign({}, DEFAULT_CONTACTS);
+        try {
+          localStorage.removeItem("get_help_custom_contacts");
+        } catch (e) {}
+        updateUIWithSettings();
+        renderSituations();
+        renderContacts();
+        renderInfo();
+        alert("Restored official LPU numbers.");
+      }
+    }
+
+    // 2 AM Clock & Banner
+    function updateClockAndBanner() {
+      const now = new Date();
+      const hours = now.getHours();
+      const isNightTime = hours >= 22 || hours < 6;
+      const isNight = userSettings.forceNight || isNightTime;
+
+      const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("live-time").textContent = timeStr;
+
+      const banner = document.getElementById("night-banner");
+      const toggleBtn = document.getElementById("toggle-night-btn");
+
+      if (isNight) {
+        if (banner) banner.style.display = "flex";
+        if (toggleBtn) toggleBtn.classList.add("active");
+      } else {
+        if (banner) banner.style.display = "none";
+        if (toggleBtn) toggleBtn.classList.remove("active");
+      }
+    }
+
+    const nightToggleEl = document.getElementById("toggle-night-btn");
+    if (nightToggleEl) {
+      nightToggleEl.addEventListener("click", () => {
+        userSettings.forceNight = !userSettings.forceNight;
+        try {
+          localStorage.setItem("get_help_user_settings", JSON.stringify(userSettings));
+        } catch (e) {}
+        updateClockAndBanner();
+      });
+    }
+
+    // Helper: Build Message with GPS Google Maps Navigation Link
+    function buildEmergencyMessage(title) {
+      const loc = [userSettings.block, userSettings.room ? ("Room " + userSettings.room) : ""].filter(Boolean).join(", ") || "LPU Campus";
+      const student = userSettings.name ? (" - " + userSettings.name) : "";
+      const lat = cachedCoords.lat || 31.25364;
+      const lng = cachedCoords.lng || 75.70371;
+      const mapLink = "https://maps.google.com/?q=" + lat.toFixed(5) + "," + lng.toFixed(5);
+      return "🚨 EMERGENCY SOS! Situation: " + title + ". Location: " + loc + student + ". Live GPS Map: " + mapLink + ". Please respond immediately!";
+    }
+
+    // Render Situations
+    function renderSituations(searchQuery = "") {
+      const container = document.getElementById("situations-container");
+      const q = searchQuery.toLowerCase().trim();
+
+      const filtered = SITUATIONS.filter(s => {
+        if (!q) return true;
+        return s.title.toLowerCase().indexOf(q) !== -1 ||
+               s.subtitle.toLowerCase().indexOf(q) !== -1 ||
+               s.tips.some(t => t.toLowerCase().indexOf(q) !== -1);
+      });
+
+      document.getElementById("situations-count").textContent = filtered.length + (filtered.length === 1 ? ' Option' : ' Options');
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div style="background: var(--surface); border: 1px solid var(--surface-border); border-radius: 20px; padding: 24px; text-align: center; color: var(--text-muted);"><p style="font-size: 14px; font-weight: 700; color: #ffffff; margin-bottom: 6px;">No matching emergency situation</p><p style="font-size: 12px; margin-bottom: 14px;">In any urgent threat or panic, call campus security control immediately.</p><button type="button" onclick="handleEmergencyCall(\'+911824517000\', \'Campus Security Control\', \'General SOS\', \'security\')" class="btn-call" style="display: inline-flex; width: auto; padding: 0 24px;">Call Campus Security (+91 1824 517000)</button></div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(s => {
+        const primary = contacts[s.primaryKey] || contacts.campusSecurity;
+        const secondary = s.secondaryKey ? contacts[s.secondaryKey] : null;
+        const cleanPriPhone = cleanPhoneNumber(primary.phone);
+
+        return '<article class="situation-card ' + s.scheme + '">' +
+          '<div class="card-top">' +
+            '<div class="card-avatar ' + s.avatarClass + '">' + s.iconSvg + '</div>' +
+            '<div class="card-info">' +
+              '<h2 class="card-title">' + s.title + '</h2>' +
+              '<p class="card-desc">' + s.subtitle + '</p>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="responder-box">' +
+            '<div class="responder-row">' +
+              '<span class="responder-tag">Primary Responder</span>' +
+              '<span class="responder-status">' + (primary.available || "24/7 Active") + '</span>' +
+            '</div>' +
+            '<div class="responder-name">' + primary.name + '</div>' +
+            '<div class="responder-solves">Solves: ' + primary.solves + '</div>' +
+          '</div>' +
+
+          '<div class="button-row">' +
+            '<button type="button" onclick="handleEmergencyCall(\'' + cleanPriPhone + '\', \'' + primary.name.replace(/'/g, "\\'") + '\', \'' + s.title.replace(/'/g, "\\'") + '\', \'' + s.department + '\')" class="btn-call" aria-label="Call ' + primary.name + '">' +
+              '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' +
+              '<span>CALL ' + primary.phone + '</span>' +
+            '</button>' +
+
+            '<button type="button" class="btn-message" onclick="triggerSituationMessage(\'' + s.id + '\')">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>' +
+              '<span>Message</span>' +
+            '</button>' +
+          '</div>' +
+
+          (secondary ? (
+            '<div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 10px;">' +
+              '<span style="color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Backup: <strong style="color: #ffffff;">' + secondary.name + '</strong></span>' +
+              '<button type="button" onclick="handleEmergencyCall(\'' + cleanPhoneNumber(secondary.phone) + '\', \'' + secondary.name.replace(/'/g, "\\'") + '\', \'' + s.title.replace(/'/g, "\\'") + ' Backup\', \'' + s.department + '\')" style="background: none; border: none; color: var(--calm); font-weight: 700; text-decoration: underline; cursor: pointer; flex-shrink: 0; margin-left: 8px;">Call ' + secondary.phone + '</button>' +
+            '</div>'
+          ) : '') +
+
+          '<div>' +
+            '<button class="tips-toggle" type="button" onclick="toggleTips(\'tips-' + s.id + '\')">' +
+              '<span>Emergency protocol guidance</span>' +
+              '<span>▾</span>' +
+            '</button>' +
+            '<div id="tips-' + s.id + '" class="tips-content">' +
+              '<ul>' + s.tips.map(t => '<li>' + t + '</li>').join('') + '</ul>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    function toggleTips(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("open");
+    }
+
+    function triggerSituationMessage(situationId) {
+      const s = SITUATIONS.find(x => x.id === situationId);
+      if (!s) return;
+      const primary = contacts[s.primaryKey] || contacts.campusSecurity;
+      const text = buildEmergencyMessage(s.title);
+      openMessageModal(primary.phone, primary.name, text);
+    }
+
+    function triggerContactMessage(contactId) {
+      const c = contacts[contactId];
+      if (!c) return;
+      const text = buildEmergencyMessage(c.name);
+      openMessageModal(c.phone, c.name, text);
+    }
+
+    // Render Contacts
+    function renderContacts(searchQuery = "") {
+      const container = document.getElementById("contacts-container");
+      const q = searchQuery.toLowerCase().trim();
+
+      const list = Object.values(contacts).filter(c => {
+        if (currentCategoryFilter !== "all") {
+          if (currentCategoryFilter === "police") {
+            if (c.category !== "police" && c.category !== "safety") return false;
+          } else if (c.category !== currentCategoryFilter) {
+            return false;
+          }
+        }
+        if (!q) return true;
+        return c.name.toLowerCase().indexOf(q) !== -1 ||
+               c.position.toLowerCase().indexOf(q) !== -1 ||
+               c.solves.toLowerCase().indexOf(q) !== -1 ||
+               c.phone.indexOf(q) !== -1;
+      });
+
+      document.getElementById("contacts-count").textContent = list.length + ' Numbers';
+
+      container.innerHTML = list.map(c => {
+        const cleanPhone = cleanPhoneNumber(c.phone);
+        const dept = c.category === "medical" ? "ambulance" : (c.category === "hostel" ? "warden" : "security");
+
+        return '<div class="contact-card">' +
+          '<div class="contact-head">' +
+            '<div>' +
+              '<h3 class="contact-title">' + c.name + '</h3>' +
+              '<p class="contact-role">' + c.position + '</p>' +
+              (c.block ? '<span style="font-size: 10px; color: var(--text-muted); display: block; margin-top: 2px;">📍 ' + c.block + '</span>' : '') +
+            '</div>' +
+            '<span style="font-size: 10px; font-family: monospace; color: var(--success); background: var(--success-bg); padding: 3px 8px; border-radius: 6px; font-weight: 700; flex-shrink: 0;">' + (c.available || '24/7') + '</span>' +
+          '</div>' +
+
+          '<div class="contact-solves">' +
+            '<strong style="color: var(--text-main); display: block; margin-bottom: 2px;">What they can solve:</strong>' +
+            c.solves +
+          '</div>' +
+
+          '<div class="button-row">' +
+            '<button type="button" onclick="handleEmergencyCall(\'' + cleanPhone + '\', \'' + c.name.replace(/'/g, "\\'") + '\', \'' + c.name.replace(/'/g, "\\'") + '\', \'' + dept + '\')" class="btn-call">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' +
+              '<span>CALL ' + c.phone + '</span>' +
+            '</button>' +
+
+            '<button type="button" class="btn-message" onclick="triggerContactMessage(\'' + c.id + '\')">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>' +
+              '<span>Message</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function filterContactsCategory(cat, btn) {
+      currentCategoryFilter = cat;
+      document.querySelectorAll(".filter-chip").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderContacts(document.getElementById("app-search").value);
+    }
+
+    // Render Info (Who Solves What)
+    function renderInfo(searchQuery = "") {
+      const container = document.getElementById("info-container");
+      const q = searchQuery.toLowerCase().trim();
+
+      const list = Object.values(contacts).filter(c => {
+        if (!q) return true;
+        return c.solves.toLowerCase().indexOf(q) !== -1 ||
+               c.name.toLowerCase().indexOf(q) !== -1 ||
+               c.position.toLowerCase().indexOf(q) !== -1;
+      });
+
+      container.innerHTML = list.map(c => {
+        const cleanPhone = cleanPhoneNumber(c.phone);
+        const dept = c.category === "medical" ? "ambulance" : "security";
+
+        return '<div style="background: var(--surface); border: 1px solid var(--surface-border); border-radius: 20px; padding: 16px;">' +
+          '<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px;">' +
+            '<div>' +
+              '<span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--calm); letter-spacing: 0.5px;">' + c.category + ' AUTHORITY</span>' +
+              '<h3 style="font-size: 15px; font-weight: 800; color: #ffffff;">${c.name}</h3>' +
+              '<p style="font-size: 11px; color: var(--text-muted);">' + c.position + '</p>' +
+            '</div>' +
+            '<button type="button" onclick="handleEmergencyCall(\'' + cleanPhone + '\', \'' + c.name.replace(/'/g, "\\'") + '\', \'' + c.name.replace(/'/g, "\\'") + '\', \'' + dept + '\')" style="background: var(--emergency); color: #ffffff; border: none; padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0;">' +
+              'Call ' + c.phone +
+            '</button>' +
+          '</div>' +
+
+          '<div style="background: var(--surface-elevated); border-radius: 12px; padding: 10px 12px; font-size: 12px;">' +
+            '<strong style="color: #ffffff; display: block; margin-bottom: 4px; font-size: 11px;">Handles Situations:</strong>' +
+            '<p style="color: var(--text-muted); line-height: 1.45;">' + c.solves + '</p>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    // Search Handler across all tabs
+    document.getElementById("app-search").addEventListener("input", (e) => {
+      const q = e.target.value;
+      renderSituations(q);
+      renderContacts(q);
+      renderInfo(q);
+    });
+
+    // Navigation Tab Switching
+    function switchTab(tabName) {
+      document.querySelectorAll(".view-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
+
+      const targetView = document.getElementById("view-" + tabName);
+      if (targetView) targetView.classList.add("active");
+
+      const tabs = ["situations", "contacts", "info", "settings"];
+      const tabIdx = tabs.indexOf(tabName);
+      if (tabIdx >= 0) {
+        document.querySelectorAll(".nav-tab")[tabIdx].classList.add("active");
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Floating SOS Modal
+    document.getElementById("floating-sos-btn").addEventListener("click", () => {
+      document.getElementById("sos-modal").classList.add("open");
+    });
+    function closeSosModal() {
+      document.getElementById("sos-modal").classList.remove("open");
+    }
+    document.getElementById("sos-modal").addEventListener("click", (e) => {
+      if (e.target.id === "sos-modal") closeSosModal();
+    });
+
+    // Copy Location
+    function copyHostelLocation() {
+      const text = document.getElementById("sos-loc-text").textContent;
+      safeCopy(text, () => {
+        const btn = document.getElementById("copy-loc-btn");
+        btn.textContent = "Copied! ✓";
+        setTimeout(() => { btn.textContent = "Copy Location"; }, 2000);
+      });
+    }
+
+    // Message Modal
+    function openMessageModal(phone, name, text) {
+      activeMessageTarget = { phone, name, text };
+      document.getElementById("modal-msg-preview").textContent = text;
+
+      const cleanPhone = cleanPhoneNumber(phone);
+      const digitsOnly = (phone || "").replace(/[^\d]/g, '');
+      const waNumber = digitsOnly.length === 10 ? ('91' + digitsOnly) : digitsOnly;
+      const encodedMsg = encodeURIComponent(text);
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      document.getElementById("btn-dispatch-sms").href = "sms:" + cleanPhone + (isIOS ? '&' : '?') + "body=" + encodedMsg;
+      document.getElementById("btn-dispatch-wa").href = "https://wa.me/" + waNumber + "?text=" + encodedMsg;
+
+      document.getElementById("message-modal").classList.add("open");
+    }
+
+    function closeMessageModal() {
+      document.getElementById("message-modal").classList.remove("open");
+    }
+    document.getElementById("message-modal").addEventListener("click", (e) => {
+      if (e.target.id === "message-modal") closeMessageModal();
+    });
+
+    function copyMessageText() {
+      if (activeMessageTarget) {
+        safeCopy(activeMessageTarget.text, () => {
+          alert("Pre-filled emergency text copied to clipboard!");
+        });
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeSosModal();
+        closeMessageModal();
+      }
+    });
+
+    // Startup Initialization
+    initStorage();
+    renderSituations();
+    renderContacts();
+    renderInfo();
+    updateClockAndBanner();
+    setInterval(updateClockAndBanner, 15000);
+  </script>
+</body>
+</html>

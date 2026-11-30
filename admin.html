@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>LPU MADAD — Ambulance & Security Dispatch Console</title>
+  <meta name="description" content="Real-time emergency dispatch and live student GPS location tracking portal for Uni-Hospital ambulance, campus security, and wardens.">
+  <meta name="theme-color" content="#0a090d">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23dc2626'/><text x='50' y='64' font-size='42' font-weight='900' fill='white' text-anchor='middle'>EMS</text></svg>">
+  <style>
+    :root {
+      --bg: #0b090e;
+      --surface: #14111a;
+      --surface-elevated: #1e1927;
+      --border: #2d263b;
+      --border-focus: #4b3e63;
+      --emergency: #ff3b3b;
+      --emergency-glow: rgba(255, 59, 59, 0.4);
+      --ambulance: #ef4444;
+      --ambulance-glow: rgba(239, 68, 68, 0.35);
+      --calm: #a78bfa;
+      --calm-light: #c4b5fd;
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.25);
+      --warning: #f59e0b;
+      --info: #3b82f6;
+      --text: #f5f3ff;
+      --text-muted: #9ca3af;
+      --text-subtle: #6b7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 60px;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* Top Control Bar */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 9, 14, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .radar-beacon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #b91c1c 0%, #ef4444 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 0 20px var(--ambulance-glow);
+      position: relative;
+    }
+    .radar-beacon::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 18px;
+      border: 2px solid rgba(239, 68, 68, 0.4);
+      animation: pulseBorder 2s infinite ease-out;
+    }
+    @keyframes pulseBorder {
+      0% { transform: scale(0.95); opacity: 1; }
+      100% { transform: scale(1.15); opacity: 0; }
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #ffffff;
+    }
+    .badge-live {
+      font-size: 10px;
+      font-family: monospace;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      animation: blink 1.4s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--calm);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn-action:hover {
+      border-color: var(--calm);
+      color: #ffffff;
+    }
+    .btn-action.active {
+      background: rgba(167, 139, 250, 0.2);
+      border-color: var(--calm);
+      color: var(--calm-light);
+    }
+    .btn-simulate {
+      background: linear-gradient(135deg, #b91c1c 0%, #ef4444 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 14px var(--ambulance-glow);
+    }
+    .btn-simulate:hover { filter: brightness(1.1); }
+
+    /* Dashboard Layout */
+    .dashboard-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Metric Cards */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+    .metric-info h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+    .metric-val {
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffffff;
+      font-family: monospace;
+    }
+    .metric-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+    .metric-icon.red { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .metric-icon.amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .metric-icon.green { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .metric-icon.purple { background: rgba(167, 139, 250, 0.15); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.3); }
+
+    /* Department Filter Pills */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .filter-pill:hover { color: #ffffff; }
+    .filter-pill.active {
+      background: var(--calm);
+      color: #0b090e;
+      border-color: var(--calm);
+      box-shadow: 0 0 16px rgba(167, 139, 250, 0.3);
+    }
+
+    /* Main Grid: Stream & Radar */
+    .portal-main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 900px) {
+      .portal-main-grid {
+        grid-template-columns: 3fr 2fr;
+      }
+    }
+
+    /* Alert Stream */
+    .stream-box {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stream-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+    .stream-title {
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Single Emergency Card */
+    .alert-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s;
+    }
+    .alert-card.status-pending {
+      border-left: 6px solid var(--emergency);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(20, 17, 26, 0.95) 40%);
+    }
+    .alert-card.status-en_route {
+      border-left: 6px solid var(--warning);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(20, 17, 26, 0.95) 40%);
+    }
+    .alert-card.status-resolved {
+      border-left: 6px solid var(--success);
+      opacity: 0.75;
+    }
+
+    .alert-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .alert-situation {
+      font-size: 17px;
+      font-weight: 900;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.25;
+    }
+
+    .alert-time {
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--text-muted);
+      background: var(--surface-elevated);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Student & Location Details Grid */
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .detail-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--calm);
+      letter-spacing: 0.6px;
+    }
+    .detail-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      word-break: break-word;
+    }
+    .detail-val.gps-coords {
+      font-family: monospace;
+      color: #38bdf8;
+      font-size: 12px;
+    }
+
+    /* Action Buttons Row */
+    .alert-actions-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 540px) {
+      .alert-actions-row {
+        grid-template-columns: 2fr 1fr 1fr;
+      }
+    }
+
+    .btn-nav-maps {
+      min-height: 48px;
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 4px 16px var(--success-glow);
+      transition: all 0.15s;
+    }
+    .btn-nav-maps:hover { filter: brightness(1.1); transform: scale(1.01); }
+
+    .btn-call-student {
+      min-height: 48px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: #ffffff;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-call-student:hover { background: var(--border); }
+
+    .btn-status-toggle {
+      min-height: 48px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--calm);
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .btn-status-toggle:hover { border-color: var(--calm); }
+
+    /* Campus Radar Panel */
+    .radar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 80px;
+    }
+
+    .radar-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .radar-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .campus-map-box {
+      background: #060508;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      position: relative;
+      min-height: 340px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .radar-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        radial-gradient(circle at 50% 50%, rgba(167, 139, 250, 0.08) 0, rgba(167, 139, 250, 0.08) 2px, transparent 2px),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 24px 24px, 48px 48px, 48px 48px;
+      pointer-events: none;
+    }
+
+    .campus-node {
+      position: absolute;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+      transition: all 0.3s;
+    }
+    .campus-node.hospital {
+      border-color: #ef4444;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.2);
+    }
+    .campus-node.security {
+      border-color: #f59e0b;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.2);
+    }
+    .campus-node.caller-active {
+      border-color: var(--emergency);
+      background: rgba(255, 59, 59, 0.35);
+      color: #ffffff;
+      animation: alertPulse 1.6s infinite ease-in-out;
+      z-index: 10;
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+    @keyframes alertPulse {
+      0%, 100% { box-shadow: 0 0 10px var(--emergency); }
+      50% { box-shadow: 0 0 25px var(--emergency); }
+    }
+
+    .radar-stats {
+      background: rgba(14, 11, 20, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 11px;
+      color: var(--text-muted);
+      position: relative;
+      z-index: 5;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Sound notification indicator */
+    .sound-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--calm);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 20px;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Sticky Bar -->
+  <header class="top-bar">
+    <div class="brand-section">
+      <div class="radar-beacon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          <span>LPU DISPATCH CONSOLE</span>
+          <span class="badge-live">LIVE RADAR</span>
+        </div>
+        <div class="brand-sub">Uni-Hospital Ambulance • Campus RAF • Emergency Mentor Desk</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <!-- Mute/Sound toggle -->
+      <button id="btn-toggle-sound" class="btn-action active" type="button" onclick="toggleAudioSiren()">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">Siren Sound: ON</span>
+      </button>
+
+      <!-- Simulate incoming student call -->
+      <button class="btn-action btn-simulate" type="button" onclick="simulateIncomingAmbulanceCall()">
+        <span>🚨 Test Student Ambulance Call</span>
+      </button>
+
+      <!-- Back to student app -->
+      <a href="./index.html" class="btn-action" style="text-decoration: none;">
+        <span>📱 Open Student App</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+
+    <!-- KPI Metric Cards -->
+    <section class="metrics-row" aria-label="Emergency response metrics">
+      <div class="metric-card">
+        <div class="metric-info">
+          <h4>Active SOS Calls</h4>
+          <div id="stat-active-count" class="metric-val" style="color: #f87171;">0</div>
+        </div>
+        <div class="metric-icon red">🚨</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-info">
+          <h4>Ambulance En Route</h4>
+          <div id="stat-enroute-count" class="metric-val" style="color: #fbbf24;">0</div>
+        </div>
+        <div class="metric-icon amber">🚑</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-info">
+          <h4>Avg Campus Response Time</h4>
+          <div class="metric-val" style="color: #34d399;">2.8 min</div>
+        </div>
+        <div class="metric-icon green">⚡</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-info">
+          <h4>Duty Ambulance Unit</h4>
+          <div class="metric-val" style="font-size: 16px; color: var(--calm-light); font-weight: 800;">Block 30 Unit 1</div>
+        </div>
+        <div class="metric-icon purple">🏥</div>
+      </div>
+    </section>
+
+    <!-- Department Filter Pills -->
+    <nav class="filter-bar" aria-label="Department filters">
+      <button class="filter-pill active" type="button" onclick="filterDepartment('all', this)">All Emergencies</button>
+      <button class="filter-pill" type="button" onclick="filterDepartment('ambulance', this)">🚑 Ambulance &amp; Uni-Hospital (Block 30)</button>
+      <button class="filter-pill" type="button" onclick="filterDepartment('security', this)">🛡️ Campus Security RAF (Gate 1 &amp; 2)</button>
+      <button class="filter-pill" type="button" onclick="filterDepartment('warden', this)">🏢 Hostel Warden Desks</button>
+      <button class="filter-pill" type="button" onclick="clearResolvedAlerts()" style="margin-left: auto; color: #f87171;">🗑️ Clear Resolved</button>
+    </nav>
+
+    <!-- Main Grid: Incoming Alerts on Left, Campus Radar on Right -->
+    <div class="portal-main-grid">
+
+      <!-- Left Column: Incoming Live Alerts Stream -->
+      <section class="stream-box">
+        <div class="stream-head">
+          <span class="stream-title">
+            <span style="color: var(--emergency);">●</span>
+            Live Incoming Emergency Calls Stream
+          </span>
+          <span id="alerts-count-label" style="font-size: 11px; font-family: monospace; color: var(--text-muted);">
+            0 alerts logged
+          </span>
+        </div>
+
+        <div id="alerts-stream-container" style="display: flex; flex-direction: column; gap: 14px;">
+          <!-- Dynamically Rendered by JavaScript -->
+        </div>
+      </section>
+
+      <!-- Right Column: LPU Campus Radar & Map Locator -->
+      <aside class="radar-card">
+        <div class="radar-title-row">
+          <div class="radar-title">
+            <span>📡</span>
+            <span>LPU Campus Radar &amp; GPS Locator</span>
+          </div>
+          <span style="font-size: 10px; font-family: monospace; color: var(--calm);">GPS 31.2536°N, 75.7037°E</span>
+        </div>
+
+        <div class="campus-map-box">
+          <div class="radar-grid-bg"></div>
+
+          <!-- LPU Key Campus Nodes -->
+          <div class="campus-node hospital" style="top: 25%; left: 30%;">
+            <span>🏥</span> Uni-Hospital (Block 30)
+          </div>
+
+          <div class="campus-node security" style="top: 85%; left: 18%;">
+            <span>🛡️</span> Main Gate 1 (RAF Hub)
+          </div>
+
+          <div class="campus-node security" style="top: 88%; left: 82%;">
+            <span>🛡️</span> Gate 4 (NH-44 Exit)
+          </div>
+
+          <div class="campus-node" style="top: 45%; left: 50%;">
+            <span>🏢</span> Uni-Mall Center
+          </div>
+
+          <!-- Boys Hostels -->
+          <div id="node-bh1" class="campus-node" style="top: 60%; left: 22%;">BH-1/2</div>
+          <div id="node-bh3" class="campus-node" style="top: 52%; left: 32%;">BH-3</div>
+          <div id="node-bh4" class="campus-node" style="top: 50%; left: 20%;">BH-4/5</div>
+          <div id="node-bh6" class="campus-node" style="top: 40%; left: 16%;">BH-6/7/8</div>
+
+          <!-- Girls Hostels -->
+          <div id="node-gh1" class="campus-node" style="top: 30%; left: 75%;">GH-1/2</div>
+          <div id="node-gh3" class="campus-node" style="top: 45%; left: 78%;">GH-3/4</div>
+          <div id="node-gh5" class="campus-node" style="top: 60%; left: 80%;">GH-5/6</div>
+
+          <!-- Dynamic Active Caller Pointer -->
+          <div id="active-radar-pin" class="campus-node caller-active" style="display: none; top: 52%; left: 32%;">
+            <span>🚨</span> <strong id="radar-pin-label">BH-3: Caller Live</strong>
+          </div>
+
+          <div class="radar-stats">
+            <span>Dispatch Hub: <strong>Uni-Hospital Trauma Block 30</strong></span>
+            <span>Target: <strong id="radar-target-label" style="color: var(--emergency);">Standby</strong></span>
+          </div>
+        </div>
+
+        <div style="background: var(--surface-elevated); border: 1px solid var(--border); border-radius: 14px; padding: 12px; font-size: 11px; color: var(--text-muted); line-height: 1.45;">
+          <strong style="color: #ffffff; display: block; margin-bottom: 2px;">⚡ Driver Protocol:</strong>
+          Click <span style="color: var(--success); font-weight: 700;">"Open in Google Maps"</span> on any alert to initiate live GPS navigation directly to the student&apos;s hostel block or gate.
+        </div>
+      </aside>
+
+    </div>
+
+  </main>
+
+  <script>
+    // Storage Keys
+    const SOS_STORAGE_KEY = "get_help_active_sos_alerts";
+
+    // Global Alert State
+    let emergencyAlerts = [];
+    let currentDeptFilter = "all";
+    let isSoundMuted = false;
+    let audioContext = null;
+
+    // Web Audio API Ambulance Dual-Tone Siren Synthesizer
+    function playAmbulanceSiren() {
+      if (isSoundMuted) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioContext) audioContext = new AudioCtx();
+        if (audioContext.state === "suspended") audioContext.resume();
+
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = "sawtooth";
+
+        const now = audioContext.currentTime;
+        // Two-tone hi-lo European/Indian ambulance siren (880Hz -> 660Hz -> 880Hz -> 660Hz)
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(660, now + 0.35);
+        osc.frequency.setValueAtTime(880, now + 0.70);
+        osc.frequency.setValueAtTime(660, now + 1.05);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+
+        osc.start(now);
+        osc.stop(now + 1.4);
+      } catch (e) {
+        console.warn("Audio siren synthesis note:", e);
+      }
+    }
+
+    function toggleAudioSiren() {
+      isSoundMuted = !isSoundMuted;
+      const btn = document.getElementById("btn-toggle-sound");
+      const icon = document.getElementById("sound-icon");
+      const label = document.getElementById("sound-label");
+
+      if (isSoundMuted) {
+        btn.classList.remove("active");
+        icon.textContent = "🔇";
+        label.textContent = "Siren Sound: MUTED";
+      } else {
+        btn.classList.add("active");
+        icon.textContent = "🔊";
+        label.textContent = "Siren Sound: ON";
+        playAmbulanceSiren();
+      }
+    }
+
+    // Load Alerts from Local Storage
+    function loadAlerts() {
+      try {
+        const raw = localStorage.getItem(SOS_STORAGE_KEY);
+        if (raw) {
+          emergencyAlerts = JSON.parse(raw);
+        } else {
+          // Initialize with realistic mock alerts if empty
+          emergencyAlerts = [
+            {
+              id: "SOS-INIT-1",
+              timestamp: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
+              studentName: "Rahul Verma (12104523)",
+              studentPhone: "+919876543210",
+              hostelBlock: "BH-3 (Boys Hostel 3)",
+              roomNumber: "412",
+              situation: "Medical Emergency (Ambulance Direct Call)",
+              department: "ambulance",
+              targetAuthority: "Uni-Hospital Emergency Care (108)",
+              status: "pending",
+              coords: { lat: 31.25364, lng: 75.70371, accuracy: 6 }
+            },
+            {
+              id: "SOS-INIT-2",
+              timestamp: new Date(Date.now() - 14 * 60 * 1000).toISOString(),
+              studentName: "Simran Kaur (12019482)",
+              studentPhone: "+919876543211",
+              hostelBlock: "GH-2 (Girls Hostel 2)",
+              roomNumber: "208",
+              situation: "Women Safety & Night Transit Escort",
+              department: "security",
+              targetAuthority: "Women Safety Cell (1091)",
+              status: "en_route",
+              coords: { lat: 31.25510, lng: 75.70620, accuracy: 8 }
+            }
+          ];
+          saveAlerts();
+        }
+      } catch (e) {
+        console.warn("Storage access:", e);
+      }
+      renderAll();
+    }
+
+    function saveAlerts() {
+      try {
+        localStorage.setItem(SOS_STORAGE_KEY, JSON.stringify(emergencyAlerts));
+      } catch (e) {}
+    }
+
+    // BroadcastChannel for instant real-time sync across tabs & apps
+    if ("BroadcastChannel" in window) {
+      const channel = new BroadcastChannel("get_help_sos_channel");
+      channel.onmessage = (event) => {
+        if (event.data && event.data.type === "NEW_SOS_ALERT") {
+          const newAlert = event.data.alert;
+          emergencyAlerts.unshift(newAlert);
+          saveAlerts();
+          playAmbulanceSiren();
+          renderAll();
+        } else if (event.data && event.data.type === "STATUS_UPDATE") {
+          const { id, status } = event.data;
+          const a = emergencyAlerts.find(x => x.id === id);
+          if (a) a.status = status;
+          saveAlerts();
+          renderAll();
+        }
+      };
+    }
+
+    // Window storage event fallback for cross-tab sync
+    window.addEventListener("storage", (e) => {
+      if (e.key === SOS_STORAGE_KEY) {
+        loadAlerts();
+      }
+    });
+
+    // Simulate an incoming 2 AM student emergency call
+    function simulateIncomingAmbulanceCall() {
+      const hostels = [
+        { block: "BH-3 (Boys Hostel 3)", room: "412", lat: 31.25364, lng: 75.70371 },
+        { block: "GH-2 (Girls Hostel 2)", room: "318", lat: 31.25510, lng: 75.70620 },
+        { block: "BH-7 (Boys Hostel 7)", room: "502", lat: 31.25190, lng: 75.70110 },
+        { block: "GH-5 (Girls Hostel 5)", room: "104", lat: 31.25680, lng: 75.70780 }
+      ];
+      const students = [
+        { name: "Ayush Raj (12003456)", phone: "+919876543210" },
+        { name: "Amanpreet Singh (12108872)", phone: "+919876543211" },
+        { name: "Pooja Sharma (12204511)", phone: "+919876543212" },
+        { name: "Karanveer Joshi (12015543)", phone: "+919876543213" }
+      ];
+
+      const rH = hostels[Math.floor(Math.random() * hostels.length)];
+      const rS = students[Math.floor(Math.random() * students.length)];
+
+      const newAlert = {
+        id: "SOS-" + Date.now(),
+        timestamp: new Date().toISOString(),
+        studentName: rS.name,
+        studentPhone: rS.phone,
+        hostelBlock: rH.block,
+        roomNumber: rH.room,
+        situation: "🚨 CRITICAL: High Fever & Trauma (Ambulance Requested)",
+        department: "ambulance",
+        targetAuthority: "Uni-Hospital Emergency Dispatch (108)",
+        status: "pending",
+        coords: {
+          lat: rH.lat + (Math.random() - 0.5) * 0.0004,
+          lng: rH.lng + (Math.random() - 0.5) * 0.0004,
+          accuracy: Math.floor(Math.random() * 8) + 4
+        }
+      };
+
+      emergencyAlerts.unshift(newAlert);
+      saveAlerts();
+      playAmbulanceSiren();
+      renderAll();
+
+      // Broadcast if open
+      if ("BroadcastChannel" in window) {
+        new BroadcastChannel("get_help_sos_channel").postMessage({
+          type: "NEW_SOS_ALERT",
+          alert: newAlert
+        });
+      }
+    }
+
+    function timeAgo(dateString) {
+      const seconds = Math.floor((new Date() - new Date(dateString)) / 1000);
+      if (seconds < 20) return "🚨 Just Now";
+      if (seconds < 60) return seconds + "s ago";
+      const minutes = Math.floor(seconds / 60);
+      if (minutes < 60) return minutes + "m ago";
+      const hours = Math.floor(minutes / 60);
+      return hours + "h ago";
+    }
+
+    // Status Transitions
+    function updateAlertStatus(id, newStatus) {
+      const alert = emergencyAlerts.find(x => x.id === id);
+      if (!alert) return;
+      alert.status = newStatus;
+      saveAlerts();
+      renderAll();
+
+      // Sync across tabs
+      if ("BroadcastChannel" in window) {
+        new BroadcastChannel("get_help_sos_channel").postMessage({
+          type: "STATUS_UPDATE",
+          id: id,
+          status: newStatus
+        });
+      }
+    }
+
+    function clearResolvedAlerts() {
+      if (confirm("Clear all resolved emergency cases from log?")) {
+        emergencyAlerts = emergencyAlerts.filter(x => x.status !== "resolved");
+        saveAlerts();
+        renderAll();
+      }
+    }
+
+    function filterDepartment(dept, btn) {
+      currentDeptFilter = dept;
+      document.querySelectorAll(".filter-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderAlerts();
+    }
+
+    // Render Function
+    function renderAll() {
+      renderMetrics();
+      renderAlerts();
+      updateRadarMap();
+    }
+
+    function renderMetrics() {
+      const active = emergencyAlerts.filter(x => x.status === "pending").length;
+      const enroute = emergencyAlerts.filter(x => x.status === "en_route").length;
+
+      document.getElementById("stat-active-count").textContent = active;
+      document.getElementById("stat-enroute-count").textContent = enroute;
+      document.getElementById("alerts-count-label").textContent = `${emergencyAlerts.length} total alerts recorded`;
+    }
+
+    function renderAlerts() {
+      const container = document.getElementById("alerts-stream-container");
+
+      const filtered = emergencyAlerts.filter(a => {
+        if (currentDeptFilter === "all") return true;
+        return a.department === currentDeptFilter;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3 style="color: #ffffff; font-size: 16px; font-weight: 800; margin-bottom: 6px;">Zero Active Emergency Alerts</h3>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">All LPU campus sectors, hostels, and Uni-Hospital units are currently clear.</p>
+            <button class="btn-action btn-simulate" type="button" onclick="simulateIncomingAmbulanceCall()">
+              <span>🚨 Click to Simulate Late Night Student Ambulance Call</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(a => {
+        const lat = a.coords?.lat || 31.2536;
+        const lng = a.coords?.lng || 75.7037;
+        const accuracy = a.coords?.accuracy || 10;
+        const mapsDirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+
+        let statusBadge = "";
+        let nextStatusBtn = "";
+
+        if (a.status === "pending") {
+          statusBadge = `<span style="background: rgba(239, 68, 68, 0.25); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.5); font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 8px;">🔴 DISPATCH PENDING</span>`;
+          nextStatusBtn = `<button class="btn-status-toggle" type="button" onclick="updateAlertStatus('${a.id}', 'en_route')">🚑 Mark Ambulance Dispatched</button>`;
+        } else if (a.status === "en_route") {
+          statusBadge = `<span style="background: rgba(245, 158, 11, 0.25); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.5); font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 8px;">🟡 EN ROUTE (ETA 3 MIN)</span>`;
+          nextStatusBtn = `<button class="btn-status-toggle" type="button" onclick="updateAlertStatus('${a.id}', 'resolved')" style="color: var(--success); border-color: var(--success);">✅ Mark Patient Reached / Safe</button>`;
+        } else {
+          statusBadge = `<span style="background: rgba(16, 185, 129, 0.25); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.5); font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 8px;">🟢 RESOLVED</span>`;
+          nextStatusBtn = `<span style="font-size: 11px; color: var(--text-muted); display: flex; align-items: center; justify-content: center;">Case Closed</span>`;
+        }
+
+        return `
+          <article class="alert-card status-${a.status}">
+            <div class="alert-top">
+              <div>
+                <div class="alert-situation">
+                  ${a.situation}
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px;">
+                  ${statusBadge}
+                  <span style="font-size: 11px; color: var(--calm); font-weight: 700;">To: ${a.targetAuthority}</span>
+                </div>
+              </div>
+              <div class="alert-time">
+                ${timeAgo(a.timestamp)}
+              </div>
+            </div>
+
+            <!-- Student & Exact Location Matrix -->
+            <div class="details-grid">
+              <div class="detail-item">
+                <span class="detail-label">Student Caller</span>
+                <span class="detail-val">${a.studentName}</span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">Hostel &amp; Room</span>
+                <span class="detail-val">${a.hostelBlock} • Room ${a.roomNumber || 'Not specified'}</span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">Exact GPS Coordinates</span>
+                <span class="detail-val gps-coords">${lat.toFixed(5)}° N, ${lng.toFixed(5)}° E (±${accuracy}m)</span>
+              </div>
+
+              <div class="detail-item">
+                <span class="detail-label">Direct Contact</span>
+                <span class="detail-val">${a.studentPhone}</span>
+              </div>
+            </div>
+
+            <!-- Action Rows -->
+            <div class="alert-actions-row">
+              <a href="${mapsDirUrl}" target="_blank" rel="noopener noreferrer" class="btn-nav-maps">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                </svg>
+                <span>Navigate in Google Maps</span>
+              </a>
+
+              <a href="tel:${a.studentPhone.replace(/[^\d+]/g, '')}" class="btn-call-student">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+                <span>Call Student</span>
+              </a>
+
+              ${nextStatusBtn}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function updateRadarMap() {
+      const activeAlert = emergencyAlerts.find(x => x.status === "pending" || x.status === "en_route");
+      const pin = document.getElementById("active-radar-pin");
+      const label = document.getElementById("radar-pin-label");
+      const targetLabel = document.getElementById("radar-target-label");
+
+      // Reset active hostel classes
+      document.querySelectorAll(".campus-node").forEach(n => {
+        if (!n.classList.contains("hospital") && !n.classList.contains("security") && n.id !== "active-radar-pin") {
+          n.style.borderColor = "";
+          n.style.background = "";
+        }
+      });
+
+      if (activeAlert) {
+        pin.style.display = "flex";
+        label.textContent = `${activeAlert.hostelBlock.split(' ')[0]}: ${activeAlert.studentName.split(' ')[0]}`;
+        targetLabel.textContent = `${activeAlert.hostelBlock} • Rm ${activeAlert.roomNumber}`;
+
+        // Highlight matching hostel node
+        const blockName = (activeAlert.hostelBlock || "").toLowerCase();
+        let targetId = "node-bh3";
+        if (blockName.includes("bh-1") || blockName.includes("bh-2")) targetId = "node-bh1";
+        else if (blockName.includes("bh-3")) targetId = "node-bh3";
+        else if (blockName.includes("bh-4") || blockName.includes("bh-5")) targetId = "node-bh4";
+        else if (blockName.includes("bh-6") || blockName.includes("bh-7") || blockName.includes("bh-8")) targetId = "node-bh6";
+        else if (blockName.includes("gh-1") || blockName.includes("gh-2")) targetId = "node-gh1";
+        else if (blockName.includes("gh-3") || blockName.includes("gh-4")) targetId = "node-gh3";
+        else if (blockName.includes("gh-5") || blockName.includes("gh-6")) targetId = "node-gh5";
+
+        const node = document.getElementById(targetId);
+        if (node) {
+          pin.style.top = node.style.top;
+          pin.style.left = node.style.left;
+        }
+      } else {
+        pin.style.display = "none";
+        targetLabel.textContent = "All Hostels Standby (Normal)";
+      }
+    }
+
+    // Refresh time ticker every 15s
+    setInterval(() => {
+      renderAlerts();
+    }, 15000);
+
+    // Initial Load
+    loadAlerts();
+  </script>
+</body>
+</html>
+

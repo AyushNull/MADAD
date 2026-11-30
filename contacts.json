@@ -1,0 +1,111 @@
+{
+  "warden": {
+    "id": "warden",
+    "name": "Prof. Rajesh Sharma",
+    "position": "Hostel Warden, Block BH-3 & Chief Resident Mentor",
+    "block": "BH-3 (Boys) / Central Hostel Desk",
+    "solves": "Room lockout, medical emergency in hostel, late-night disciplinary help, roommate issues, mental health support, urgent leave pass",
+    "phone": "+919876543210",
+    "message": "+919876543210",
+    "category": "hostel",
+    "priority": 1,
+    "available": "24/7 On-Duty"
+  },
+  "guard": {
+    "id": "guard",
+    "name": "Hostel Gate & Block Security",
+    "position": "Senior Security Guard & Gate Desk",
+    "block": "All Hostel Gates & Perimeter Desks",
+    "solves": "Unauthorized entry, theft, suspicious activity, gate issues, late night entry, escort to hospital at night",
+    "phone": "+919876543211",
+    "message": "+919876543211",
+    "category": "security",
+    "priority": 2,
+    "available": "24/7 Active Duty"
+  },
+  "health": {
+    "id": "health",
+    "name": "Uni-Hospital Emergency Care",
+    "position": "LPU University Health Center & Duty Medical Officer",
+    "block": "Block 30, Uni-Hospital Campus",
+    "solves": "High fever, accidental injury, medical emergency, sudden illness, first aid, ambulance coordination",
+    "phone": "+911824517100",
+    "message": "+911824517100",
+    "category": "medical",
+    "priority": 1,
+    "available": "24/7 Trauma & Emergency"
+  },
+  "police": {
+    "id": "police",
+    "name": "Police Emergency",
+    "position": "National Emergency Response Support System (ERSS)",
+    "block": "National Emergency Command",
+    "solves": "Crime, violent threat, road accident, immediate police assistance, urgent protection",
+    "phone": "100",
+    "message": "112",
+    "category": "police",
+    "priority": 1,
+    "available": "Toll-Free 24/7"
+  },
+  "womenSafety": {
+    "id": "womenSafety",
+    "name": "Women Safety Helpline",
+    "position": "National Helpline & LPU ICC Cell Liaison",
+    "block": "Punjab State & Campus Rapid Cell",
+    "solves": "Harassment, stalking, eve-teasing, unsafe situation, campus women's cell contact, night transit safety",
+    "phone": "1091",
+    "message": "1091",
+    "category": "safety",
+    "priority": 1,
+    "available": "Toll-Free 24/7"
+  },
+  "fire": {
+    "id": "fire",
+    "name": "Nearby Fire Station",
+    "position": "Emergency Fire & Rescue Service (Phagwara / Jalandhar)",
+    "block": "Emergency Municipal Fire Station",
+    "solves": "Fire outbreak, electrical short circuit, smoke detection, LPG gas leak, building rescue",
+    "phone": "101",
+    "message": "101",
+    "category": "emergency",
+    "priority": 2,
+    "available": "Toll-Free 24/7"
+  },
+  "policeStation": {
+    "id": "policeStation",
+    "name": "Chaheru Police Station",
+    "position": "Local Jurisdiction Police Station (NH-44 Phagwara)",
+    "block": "Chaheru Chowk, Near LPU Campus Gate",
+    "solves": "Formal FIR, lost document/ID complaint, off-campus extortion or dispute, legal dispute assistance",
+    "phone": "+911824260233",
+    "message": "+919872543100",
+    "category": "police",
+    "priority": 3,
+    "available": "Station Landline & Duty Officer"
+  },
+  "campusSecurity": {
+    "id": "campusSecurity",
+    "name": "LPU Campus Security Control Room",
+    "position": "Central Security Command & Rapid Action Force (RAF)",
+    "block": "Main Gate 1 & Uni-Mall Security Hub",
+    "solves": "24/7 campus patrolling, main gate security, on-campus urgent dispatch, emergency vehicle barrier opening, lost & found, physical escort",
+    "phone": "+911824517000",
+    "message": "+911824517000",
+    "category": "security",
+    "priority": 1,
+    "available": "Central Control Room 24/7"
+  },
+  "ambulance": {
+    "id": "ambulance",
+    "name": "Ambulance Emergency",
+    "position": "National Medical Transport & 108 Fleet",
+    "block": "Punjab 108 Emergency Medical Services",
+    "solves": "Critical medical emergency transport, accident trauma shift to civil hospital, ICU ambulance with oxygen",
+    "phone": "108",
+    "message": "108",
+    "category": "medical",
+    "priority": 1,
+    "available": "Toll-Free 24/7"
+  }
+}
+
